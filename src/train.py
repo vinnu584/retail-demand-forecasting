@@ -13,13 +13,15 @@ Models compared:
 Usage:
     python src/train.py
 """
-from pathlib import Path
+
 import json
 import pickle
 import sys
+from pathlib import Path
 
 import lightgbm as lgb
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
@@ -38,7 +40,7 @@ REPORTS = ROOT / "reports"
 FIGS = REPORTS / "figures"
 MODELS = ROOT / "models"
 N_TEST_WEEKS = 8
-MIN_HISTORY = 8          # weeks of history a row needs before it is used for training
+MIN_HISTORY = 8  # weeks of history a row needs before it is used for training
 RANDOM_STATE = 42
 
 
@@ -70,10 +72,19 @@ def make_models():
     ridge = make_pipeline(SimpleImputer(strategy="median"), StandardScaler(), Ridge(alpha=10.0))
     # Tweedie loss models the raw (non-negative, zero-heavy) demand directly, avoiding the
     # downward bias you get when back-transforming log predictions.
-    gbm = lgb.LGBMRegressor(objective="tweedie", tweedie_variance_power=1.3,
-                            n_estimators=400, learning_rate=0.03, num_leaves=31,
-                            min_child_samples=20, subsample=0.8, subsample_freq=1,
-                            colsample_bytree=0.8, random_state=RANDOM_STATE, verbose=-1)
+    gbm = lgb.LGBMRegressor(
+        objective="tweedie",
+        tweedie_variance_power=1.3,
+        n_estimators=400,
+        learning_rate=0.03,
+        num_leaves=31,
+        min_child_samples=20,
+        subsample=0.8,
+        subsample_freq=1,
+        colsample_bytree=0.8,
+        random_state=RANDOM_STATE,
+        verbose=-1,
+    )
     return {"Linear Regression": linear, "Ridge": ridge, "LightGBM": gbm}
 
 
@@ -101,10 +112,10 @@ def backtest(df: pd.DataFrame) -> pd.DataFrame:
         test["Naive"] = test["lag_1"].fillna(0)
         test["Moving average (4w)"] = test["roll_mean_4"].fillna(test["lag_1"]).fillna(0)
         for name, model in make_models().items():
-            if name == "LightGBM":           # trained on raw demand with Tweedie loss
+            if name == "LightGBM":  # trained on raw demand with Tweedie loss
                 model.fit(X_train, y_clip)
                 test[name] = np.clip(model.predict(X_test), 0, None)
-            else:                            # linear models trained on log-demand
+            else:  # linear models trained on log-demand
                 model.fit(X_train, np.log1p(y_clip))
                 test[name] = np.clip(np.expm1(model.predict(X_test)), 0, None)
         # simple average: Ridge is accurate but under-forecasts, LightGBM is nearly unbiased
@@ -125,13 +136,23 @@ def main():
 
     print("Running rolling-origin backtest ...")
     preds = backtest(df)
-    model_names = ["Naive", "Moving average (4w)", "Linear Regression", "Ridge", "LightGBM",
-                   "Ensemble (Ridge + LightGBM)"]
+    model_names = [
+        "Naive",
+        "Moving average (4w)",
+        "Linear Regression",
+        "Ridge",
+        "LightGBM",
+        "Ensemble (Ridge + LightGBM)",
+    ]
     y = preds["demand"].values
-    results = {m: {"WAPE": round(float(wape(y, preds[m].values)), 4),
-                   "MAE": round(float(np.mean(np.abs(y - preds[m].values))), 2),
-                   "Bias": round(float(bias(y, preds[m].values)), 4)}
-               for m in model_names}
+    results = {
+        m: {
+            "WAPE": round(float(wape(y, preds[m].values)), 4),
+            "MAE": round(float(np.mean(np.abs(y - preds[m].values))), 2),
+            "Bias": round(float(bias(y, preds[m].values)), 4),
+        }
+        for m in model_names
+    }
     best = min(results, key=lambda m: results[m]["WAPE"])
     naive_wape = results["Naive"]["WAPE"]
     summary = {
@@ -185,7 +206,9 @@ def main():
     plt.savefig(FIGS / "feature_importance.png", dpi=150)
     plt.close()
     with open(MODELS / "lightgbm_weekly_demand.pkl", "wb") as f:
-        pickle.dump({"model": final, "features": FEATURES, "target": "weekly units (tweedie)", "log_features": LOG_FEATURES}, f)
+        pickle.dump(
+            {"model": final, "features": FEATURES, "target": "weekly units (tweedie)", "log_features": LOG_FEATURES}, f
+        )
     print("Saved model, metrics and figures.")
 
 

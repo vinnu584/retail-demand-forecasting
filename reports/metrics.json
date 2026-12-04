@@ -22,26 +22,26 @@
       "Bias": -0.0483
     },
     "Linear Regression": {
-      "WAPE": 0.4949,
-      "MAE": 118.75,
-      "Bias": -0.2376
+      "WAPE": 0.4951,
+      "MAE": 118.77,
+      "Bias": -0.2393
     },
     "Ridge": {
-      "WAPE": 0.4945,
-      "MAE": 118.63,
-      "Bias": -0.2278
+      "WAPE": 0.4946,
+      "MAE": 118.67,
+      "Bias": -0.2295
     },
     "LightGBM": {
-      "WAPE": 0.5126,
-      "MAE": 122.97,
-      "Bias": -0.0678
+      "WAPE": 0.5129,
+      "MAE": 123.06,
+      "Bias": -0.0671
     },
     "Ensemble (Ridge + LightGBM)": {
-      "WAPE": 0.4903,
-      "MAE": 117.62,
-      "Bias": -0.1478
+      "WAPE": 0.4905,
+      "MAE": 117.68,
+      "Bias": -0.1483
     }
   },
   "best_model": "Ensemble (Ridge + LightGBM)",
-  "wape_improvement_vs_naive": 0.1996
+  "wape_improvement_vs_naive": 0.1993
 }

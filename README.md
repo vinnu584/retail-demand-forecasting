@@ -45,10 +45,10 @@ A planner has to decide every week how many units of each product to stock. Orde
 |---|---|---|---|
 | Naive | 61.3% | 147.0 | +0.1% |
 | Moving average (4w) | 52.6% | 126.2 | −4.8% |
-| Linear Regression | 49.5% | 118.8 | −23.8% |
-| Ridge | 49.5% | 118.6 | −22.8% |
-| LightGBM (Tweedie) | 51.3% | 123.0 | −6.8% |
-| **Ensemble (Ridge + LightGBM)** | **49.0%** | **117.6** | −14.8% |
+| Linear Regression | 49.5% | 118.8 | −23.9% |
+| Ridge | 49.5% | 118.7 | −23.0% |
+| LightGBM (Tweedie) | 51.3% | 123.1 | −6.7% |
+| **Ensemble (Ridge + LightGBM)** | **49.0%** | **117.7** | −14.8% |
 
 The ensemble cuts forecast error by **20% versus the naive baseline**.
 

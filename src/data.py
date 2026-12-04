@@ -1,14 +1,17 @@
 """Load the UCI Online Retail data and turn transactions into weekly demand per product."""
-from pathlib import Path
+
 import urllib.request
+from pathlib import Path
 
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 RAW_PATH = ROOT / "data" / "raw" / "online_retail.csv"
 # Public mirror of the UCI "Online Retail" dataset (Dec 2010 - Dec 2011, UK online gift retailer)
-SOURCE_URL = ("https://raw.githubusercontent.com/databricks/Spark-The-Definitive-Guide/"
-              "master/data/retail-data/all/online-retail-dataset.csv")
+SOURCE_URL = (
+    "https://raw.githubusercontent.com/databricks/Spark-The-Definitive-Guide/"
+    "master/data/retail-data/all/online-retail-dataset.csv"
+)
 
 
 def download(path: Path = RAW_PATH) -> Path:
@@ -26,8 +29,7 @@ def load_transactions(path: Path = RAW_PATH) -> pd.DataFrame:
     Removes cancellations (invoice starts with 'C'), returns/adjustments (quantity <= 0),
     zero prices and non-product codes such as postage or manual adjustments.
     """
-    df = pd.read_csv(download(path), encoding="latin-1",
-                     dtype={"InvoiceNo": str, "StockCode": str})
+    df = pd.read_csv(download(path), encoding="latin-1", dtype={"InvoiceNo": str, "StockCode": str})
     df["InvoiceDate"] = pd.to_datetime(df["InvoiceDate"])
     df = df[~df["InvoiceNo"].str.startswith("C")]
     df = df[(df["Quantity"] > 0) & (df["UnitPrice"] > 0)]
@@ -47,11 +49,11 @@ def weekly_demand(df: pd.DataFrame, top_n: int = 200) -> pd.DataFrame:
     df = df[df["StockCode"].isin(top)].copy()
     df["week"] = df["InvoiceDate"].dt.to_period("W-SUN").dt.start_time
 
-    agg = (df.groupby(["StockCode", "week"])
-             .agg(demand=("Quantity", "sum"),
-                  avg_price=("UnitPrice", "mean"),
-                  n_customers=("CustomerID", "nunique"))
-             .reset_index())
+    agg = (
+        df.groupby(["StockCode", "week"])
+        .agg(demand=("Quantity", "sum"), avg_price=("UnitPrice", "mean"), n_customers=("CustomerID", "nunique"))
+        .reset_index()
+    )
 
     last_full_week = df["week"].max() - pd.Timedelta(weeks=1)
     weeks = pd.date_range(df["week"].min(), last_full_week, freq="7D")
@@ -60,6 +62,5 @@ def weekly_demand(df: pd.DataFrame, top_n: int = 200) -> pd.DataFrame:
     panel["demand"] = panel["demand"].fillna(0)
     panel["n_customers"] = panel["n_customers"].fillna(0)
     # carry the last known price forward; weeks before the first sale use the product median
-    panel["avg_price"] = (panel.groupby("StockCode")["avg_price"]
-                               .transform(lambda s: s.ffill().fillna(s.median())))
+    panel["avg_price"] = panel.groupby("StockCode")["avg_price"].transform(lambda s: s.ffill().fillna(s.median()))
     return panel.sort_values(["StockCode", "week"]).reset_index(drop=True)

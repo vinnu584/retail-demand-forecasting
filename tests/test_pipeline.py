@@ -1,4 +1,5 @@
 """Basic checks for the data pipeline and features (run with: pytest)."""
+
 import sys
 from pathlib import Path
 
@@ -12,13 +13,15 @@ from train import bias, wape  # noqa: E402
 
 def toy_panel():
     weeks = pd.date_range("2011-01-03", periods=12, freq="7D")
-    return pd.DataFrame({
-        "StockCode": ["A"] * 12 + ["B"] * 12,
-        "week": list(weeks) * 2,
-        "demand": list(range(1, 13)) + [0, 5] * 6,
-        "avg_price": 2.0,
-        "n_customers": 3,
-    })
+    return pd.DataFrame(
+        {
+            "StockCode": ["A"] * 12 + ["B"] * 12,
+            "week": list(weeks) * 2,
+            "demand": list(range(1, 13)) + [0, 5] * 6,
+            "avg_price": 2.0,
+            "n_customers": 3,
+        }
+    )
 
 
 def test_features_exist():
@@ -47,3 +50,27 @@ def test_metrics():
     assert wape(y, y) == 0
     assert np.isclose(wape(y, np.array([0, 20, 30])), 10 / 60)
     assert bias(y, y * 1.1) > 0
+
+
+def test_future_demand_never_changes_past_features():
+    panel = toy_panel()
+    base = add_features(panel)
+    shocked = panel.copy()
+    cut = panel["week"].sort_values().unique()[8]
+    shocked.loc[shocked["week"] >= cut, "demand"] *= 100
+    shocked.loc[shocked["week"] >= cut, "avg_price"] *= 3
+    after = add_features(shocked)
+    lag_cols = [c for c in FEATURES if c.startswith(("lag_", "roll_", "zero_share", "product_mean", "price_ratio"))]
+    mask = base["week"] == cut
+    pd.testing.assert_frame_equal(
+        base.loc[mask, lag_cols].reset_index(drop=True), after.loc[mask, lag_cols].reset_index(drop=True)
+    )
+
+
+def test_outlier_cap_is_per_product():
+    from train import clip_outliers
+
+    train = pd.DataFrame({"StockCode": ["A"] * 100 + ["B"] * 100, "demand": [1.0] * 99 + [1000.0] + [50.0] * 100})
+    capped = clip_outliers(train)
+    assert capped.iloc[99] < 1000  # bulk order of product A is capped
+    assert (capped.iloc[100:] == 50).all()  # product B untouched
